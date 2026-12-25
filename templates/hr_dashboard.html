@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ResumeIQ — HR Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #070A12;
+    --panel: rgba(255,255,255,0.035);
+    --panel-hover: rgba(255,255,255,0.055);
+    --border: rgba(255,255,255,0.075);
+    --accent: #6C63FF;
+    --accent-glow: rgba(108,99,255,0.3);
+    --teal: #43E8D8;
+    --coral: #FF6B6B;
+    --gold: #FFD166;
+    --text: #F0F2FF;
+    --muted: rgba(240,242,255,0.45);
+    --sidebar-w: 260px;
+  }
+
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; }
+
+  /* ── SIDEBAR ── */
+  .sidebar { width: var(--sidebar-w); background: rgba(15,14,30,0.95); border-right: 1px solid var(--border); backdrop-filter: blur(20px); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; }
+  .sidebar-logo { padding: 24px 24px 20px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); }
+  .logo-badge { width: 36px; height: 36px; background: linear-gradient(135deg, var(--accent), var(--teal)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .logo-text { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; }
+  .logo-text span { color: var(--teal); }
+  .sidebar-user { padding: 20px 24px; border-bottom: 1px solid var(--border); }
+  .user-avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #FF6B6B, #FFD166); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; margin-bottom: 10px; font-family: 'Syne', sans-serif; }
+  .user-name { font-weight: 600; font-size: 14.5px; }
+  .user-role { font-size: 12px; color: var(--gold); font-weight: 500; margin-top: 2px; }
+  .sidebar-nav { padding: 16px 12px; flex: 1; }
+  .nav-label { font-size: 10.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 0 12px; margin-bottom: 8px; margin-top: 16px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 9px; font-size: 13.5px; font-weight: 500; color: var(--muted); cursor: pointer; transition: all 0.2s; text-decoration: none; margin-bottom: 2px; }
+  .nav-item:hover { background: var(--panel); color: var(--text); }
+  .nav-item.active { background: rgba(108,99,255,0.15); color: var(--accent); border: 1px solid rgba(108,99,255,0.2); }
+  .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+  .sidebar-footer { padding: 16px 12px; border-top: 1px solid var(--border); }
+  .logout-btn { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 9px; font-size: 13.5px; font-weight: 500; color: var(--muted); cursor: pointer; transition: all 0.2s; text-decoration: none; width: 100%; background: transparent; border: none; font-family: 'DM Sans', sans-serif; }
+  .logout-btn:hover { background: rgba(255,107,107,0.1); color: var(--coral); }
+
+  /* ── MAIN ── */
+  .main { margin-left: var(--sidebar-w); flex: 1; min-height: 100vh; }
+  .topbar { padding: 20px 36px; border-bottom: 1px solid var(--border); background: rgba(7,10,18,0.8); backdrop-filter: blur(20px); position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; }
+  .page-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; }
+  .page-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .content { padding: 32px 36px; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 4px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 4px; width: fit-content; margin-bottom: 28px; }
+  .tab-btn { padding: 9px 20px; border: none; border-radius: 9px; font-family: 'DM Sans', sans-serif; font-size: 13.5px; font-weight: 500; cursor: pointer; background: transparent; color: var(--muted); transition: all 0.2s; }
+  .tab-btn.active { background: var(--accent); color: white; box-shadow: 0 3px 12px var(--accent-glow); }
+
+  .tab-content { display: none; }
+  .tab-content.show { display: block; }
+
+  /* JD FORM */
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 28px; margin-bottom: 24px; position: relative; overflow: hidden; }
+  .card::before { content: ''; position: absolute; top: -1px; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, var(--accent), var(--teal)); }
+  .card-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .card-sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+
+  .field-row { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 800px) { .field-row { grid-template-columns: 1fr; } }
+  .field-block { display: flex; flex-direction: column; gap: 7px; }
+  .field-label { font-size: 11.5px; font-weight: 500; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+  .field-input { background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; font-size: 14px; color: var(--text); font-family: 'DM Sans', sans-serif; outline: none; transition: border-color 0.2s; }
+  .field-input:focus { border-color: var(--accent); }
+  .field-input::placeholder { color: rgba(255,255,255,0.2); }
+  textarea.field-input { resize: vertical; min-height: 140px; line-height: 1.6; }
+
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 22px; border: none; border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; transition: transform 0.2s, opacity 0.2s; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), #8B7FFF); color: white; box-shadow: 0 4px 16px var(--accent-glow); }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 24px var(--accent-glow); }
+  .btn-danger { background: rgba(255,107,107,0.15); color: var(--coral); border: 1px solid rgba(255,107,107,0.2); }
+  .btn-danger:hover { background: rgba(255,107,107,0.25); }
+  .btn-sm { padding: 7px 14px; font-size: 12.5px; }
+
+  /* JD LIST */
+  .jd-list { display: flex; flex-direction: column; gap: 12px; }
+  .jd-item { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px 24px; display: flex; align-items: center; gap: 20px; transition: background 0.2s; }
+  .jd-item:hover { background: var(--panel-hover); }
+  .jd-item-info { flex: 1; }
+  .jd-item-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .jd-item-meta { font-size: 12px; color: var(--muted); }
+  .jd-item-meta span { margin-right: 16px; }
+  .jd-actions { display: flex; gap: 8px; }
+
+  /* ANALYZE PANEL */
+  .select-jd { background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; font-size: 14px; color: var(--text); font-family: 'DM Sans', sans-serif; outline: none; width: 100%; margin-bottom: 16px; }
+  .drop-zone { border: 2px dashed var(--border); border-radius: 12px; padding: 28px 20px; text-align: center; cursor: pointer; transition: all 0.25s; position: relative; background: rgba(255,255,255,0.02); }
+  .drop-zone:hover { border-color: var(--accent); background: rgba(108,99,255,0.05); }
+  .drop-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .drop-icon { font-size: 28px; margin-bottom: 8px; }
+  .drop-text { font-size: 13.5px; color: var(--muted); }
+  .drop-text strong { color: var(--accent); }
+
+  /* RESULTS TABLE */
+  .rank-table { width: 100%; border-collapse: collapse; }
+  .rank-table th { text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); padding: 0 12px 12px; }
+  .rank-table td { padding: 12px; border-top: 1px solid var(--border); font-size: 13px; vertical-align: middle; }
+  .rank-table tr:first-child td { border-top: none; }
+  .rank-table tbody tr:hover td { background: var(--panel-hover); }
+  .rank-badge { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 800; }
+  .rank-1 { background: rgba(255,209,102,0.2); color: var(--gold); }
+  .rank-2 { background: rgba(200,200,210,0.15); color: #c8c8d2; }
+  .rank-3 { background: rgba(210,140,100,0.15); color: #d48060; }
+  .rank-n { background: var(--panel); color: var(--muted); }
+
+  .score-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .pill-high { background: rgba(67,232,216,0.12); color: var(--teal); }
+  .pill-mid { background: rgba(255,209,102,0.12); color: var(--gold); }
+  .pill-low { background: rgba(255,107,107,0.12); color: var(--coral); }
+
+  .mini-bar-wrap { width: 80px; height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 8px; }
+  .mini-bar { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--teal)); }
+
+  .detail-toggle { background: transparent; border: 1px solid var(--border); border-radius: 6px; color: var(--muted); font-size: 12px; padding: 4px 10px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+  .detail-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  .detail-row { display: none; }
+  .detail-row.open { display: table-row; }
+  .detail-cell { padding: 16px 12px !important; background: rgba(108,99,255,0.04) !important; }
+
+  .chip { padding: 3px 9px; border-radius: 5px; font-size: 11.5px; }
+  .chip-core { background: rgba(255,107,107,0.1); color: var(--coral); }
+  .chip-imp { background: rgba(255,209,102,0.1); color: var(--gold); }
+
+  .course-mini { margin-top: 12px; }
+  .course-mini-title { font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .course-mini-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .course-chip { padding: 4px 10px; border-radius: 6px; font-size: 12px; background: rgba(108,99,255,0.1); color: var(--accent); border: 1px solid rgba(108,99,255,0.2); }
+
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-icon { font-size: 48px; margin-bottom: 16px; }
+  .empty-text { font-size: 15px; margin-bottom: 6px; }
+
+  .spinner { width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-wrap { text-align: center; padding: 40px; display: none; }
+  .loading-wrap.show { display: block; }
+
+  .success-toast { background: rgba(67,232,216,0.1); border: 1px solid rgba(67,232,216,0.25); color: var(--teal); padding: 12px 16px; border-radius: 10px; font-size: 13.5px; margin-bottom: 16px; display: none; }
+  .success-toast.show { display: block; }
+  .error-toast { background: rgba(255,107,107,0.12); border: 1px solid rgba(255,107,107,0.3); color: var(--coral); padding: 12px 16px; border-radius: 10px; font-size: 13.5px; margin-bottom: 16px; display: none; }
+  .error-toast.show { display: block; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-badge">🎯</div>
+    <span class="logo-text">Resume<span>IQ</span></span>
+  </div>
+  <div class="sidebar-user">
+    <div class="user-avatar" id="avatarInitial">H</div>
+    <div class="user-name" id="usernameDisplay">{{ username }}</div>
+    <div class="user-role">HR / Recruiter</div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-label">Recruitment</div>
+    <a class="nav-item active" href="#" onclick="switchTab('jds')">
+      <span class="nav-icon">📋</span> Job Descriptions
+    </a>
+    <a class="nav-item" href="#" onclick="switchTab('analyze')">
+      <span class="nav-icon">🔍</span> Analyze Resumes
+    </a>
+    <a class="nav-item" href="#" onclick="switchTab('results')">
+      <span class="nav-icon">🏆</span> Ranked Results
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <a class="logout-btn" href="/logout"><span>🚪</span> Sign Out</a>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title">HR Dashboard</div>
+      <div class="page-sub">Post jobs, analyze resumes, rank candidates</div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="tabs">
+      <button class="tab-btn active" id="tabBtn-jds" onclick="switchTab('jds')">📋 Job Descriptions</button>
+      <button class="tab-btn" id="tabBtn-analyze" onclick="switchTab('analyze')">🔍 Analyze Resumes</button>
+      <button class="tab-btn" id="tabBtn-results" onclick="switchTab('results')">🏆 Ranked Results</button>
+    </div>
+
+    <!-- ── TAB: JOB DESCRIPTIONS ── -->
+    <div class="tab-content show" id="tab-jds">
+      <div class="card">
+        <div class="card-title">Post a New Job Description</div>
+        <div class="card-sub">Add a job opening to analyze resumes against</div>
+
+        <div class="success-toast" id="jdSuccess"></div>
+        <div class="error-toast" id="jdError"></div>
+
+        <div class="field-row">
+          <div class="field-block">
+            <label class="field-label">Job Title</label>
+            <input class="field-input" id="jdTitle" placeholder="e.g. Senior Data Scientist" type="text">
+          </div>
+          <div class="field-block">
+            <label class="field-label">Job Description</label>
+            <textarea class="field-input" id="jdText" placeholder="Paste the full job description, requirements, and responsibilities..."></textarea>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="postJD()">
+          <span>➕</span> Post Job Description
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Posted Job Descriptions</div>
+        <div class="card-sub">Select a JD to analyze resumes against it</div>
+        <div class="jd-list" id="jdList">
+          {% if jds %}
+            {% for jd in jds %}
+            <div class="jd-item" id="jd-{{ jd.id }}">
+              <div class="jd-item-info">
+                <div class="jd-item-title">{{ jd.title }}</div>
+                <div class="jd-item-meta">
+                  <span>📅 {{ jd.created_at[:10] }}</span>
+                  <span>📄 {{ jd.resumes_analyzed }} resumes analyzed</span>
+                </div>
+              </div>
+              <div class="jd-actions">
+                <button class="btn btn-primary btn-sm" onclick="selectJDForAnalysis('{{ jd.id }}', '{{ jd.title }}')">Analyze →</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteJD('{{ jd.id }}')">Delete</button>
+              </div>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="empty-state">
+              <div class="empty-icon">📋</div>
+              <div class="empty-text">No job descriptions posted yet</div>
+              <div style="font-size:13px;">Use the form above to post your first JD</div>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TAB: ANALYZE ── -->
+    <div class="tab-content" id="tab-analyze">
+      <div class="card">
+        <div class="card-title">Batch Resume Analysis</div>
+        <div class="card-sub">Select a job description and upload multiple resumes to rank candidates</div>
+
+        <div class="error-toast" id="analyzeError"></div>
+        <div class="success-toast" id="analyzeSuccess"></div>
+
+        <div class="field-block" style="margin-bottom:16px;">
+          <label class="field-label">Select Job Description</label>
+          <select class="select-jd" id="analyzeJdSelect">
+            <option value="">— Choose a JD —</option>
+            {% for jd in jds %}
+            <option value="{{ jd.id }}">{{ jd.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field-block" style="margin-bottom:20px;">
+          <label class="field-label">Upload Resumes (PDF, multiple allowed)</label>
+          <div class="drop-zone" id="multiDropZone">
+            <input type="file" id="resumeFiles" accept=".pdf" multiple onchange="onMultiFileChange()">
+            <div class="drop-icon">📂</div>
+            <div class="drop-text">Drag & drop or <strong>click to browse</strong></div>
+            <div class="file-chosen" id="multiFileChosen" style="display:none; margin-top:8px; color:var(--teal); font-size:12.5px;"></div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="batchAnalyzeBtn" onclick="runBatchAnalysis()">
+          <span>⚡</span> Analyze & Rank Candidates
+        </button>
+      </div>
+
+      <div class="loading-wrap" id="analyzeLoader">
+        <div class="spinner"></div>
+        <p style="color:var(--muted); font-size:14px;">Analyzing resumes... this may take a moment</p>
+      </div>
+    </div>
+
+    <!-- ── TAB: RESULTS ── -->
+    <div class="tab-content" id="tab-results">
+      <div class="card">
+        <div class="card-title">Ranked Candidates</div>
+        <div class="card-sub">View and compare candidate results for your job descriptions</div>
+
+        <div class="field-block" style="margin-bottom:20px;">
+          <label class="field-label">Select JD to View Results</label>
+          <select class="select-jd" id="resultsJdSelect" onchange="loadResults()">
+            <option value="">— Choose a JD —</option>
+            {% for jd in jds %}
+            <option value="{{ jd.id }}">{{ jd.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div id="resultsContainer">
+          <div class="empty-state">
+            <div class="empty-icon">🏆</div>
+            <div class="empty-text">Select a job description to view results</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script>
+  // Avatar
+  const uname = document.getElementById('usernameDisplay').textContent.trim();
+  document.getElementById('avatarInitial').textContent = uname.charAt(0).toUpperCase();
+
+  function switchTab(name) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('show'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('show');
+    document.getElementById('tabBtn-' + name).classList.add('active');
+  }
+
+  function onMultiFileChange() {
+    const files = document.getElementById('resumeFiles').files;
+    const el = document.getElementById('multiFileChosen');
+    if (files.length > 0) {
+      el.textContent = `✓ ${files.length} file${files.length > 1 ? 's' : ''} selected`;
+      el.style.display = 'block';
+    }
+  }
+
+  async function postJD() {
+    const title = document.getElementById('jdTitle').value.trim();
+    const text = document.getElementById('jdText').value.trim();
+    const successEl = document.getElementById('jdSuccess');
+    const errorEl = document.getElementById('jdError');
+    [successEl, errorEl].forEach(e => e.classList.remove('show'));
+
+    if (!title || !text) { errorEl.textContent = 'Please fill in both fields.'; errorEl.classList.add('show'); return; }
+
+    const res = await fetch('/api/hr/post-jd', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ jd_title: title, jd_text: text })
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      successEl.textContent = '✓ Job description posted! Refresh to see it in the list.';
+      successEl.classList.add('show');
+      document.getElementById('jdTitle').value = '';
+      document.getElementById('jdText').value = '';
+      setTimeout(() => location.reload(), 1500);
+    } else {
+      errorEl.textContent = data.error || 'Error posting JD.';
+      errorEl.classList.add('show');
+    }
+  }
+
+  async function deleteJD(id) {
+    if (!confirm('Delete this job description?')) return;
+    const res = await fetch(`/api/hr/delete-jd/${id}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.success) { document.getElementById('jd-' + id)?.remove(); }
+  }
+
+  function selectJDForAnalysis(id, title) {
+    switchTab('analyze');
+    const sel = document.getElementById('analyzeJdSelect');
+    sel.value = id;
+  }
+
+  async function runBatchAnalysis() {
+    const jdId = document.getElementById('analyzeJdSelect').value;
+    const files = document.getElementById('resumeFiles').files;
+    const errEl = document.getElementById('analyzeError');
+    const sucEl = document.getElementById('analyzeSuccess');
+    [errEl, sucEl].forEach(e => e.classList.remove('show'));
+
+    if (!jdId) { errEl.textContent = 'Please select a job description.'; errEl.classList.add('show'); return; }
+    if (files.length === 0) { errEl.textContent = 'Please upload at least one resume.'; errEl.classList.add('show'); return; }
+
+    document.getElementById('batchAnalyzeBtn').disabled = true;
+    document.getElementById('analyzeLoader').classList.add('show');
+
+    const fd = new FormData();
+    fd.append('jd_id', jdId);
+    for (const f of files) fd.append('resumes', f);
+
+    try {
+      const res = await fetch('/api/hr/analyze-resumes', { method: 'POST', body: fd });
+      const data = await res.json();
+      document.getElementById('analyzeLoader').classList.remove('show');
+      document.getElementById('batchAnalyzeBtn').disabled = false;
+
+      if (data.error) { errEl.textContent = data.error; errEl.classList.add('show'); return; }
+
+      sucEl.textContent = `✓ ${data.total_resumes} resume${data.total_resumes !== 1 ? 's' : ''} analyzed. Switching to results...`;
+      sucEl.classList.add('show');
+
+      setTimeout(() => {
+        switchTab('results');
+        document.getElementById('resultsJdSelect').value = jdId;
+        renderResults(data.ranked_results);
+      }, 1000);
+    } catch (e) {
+      document.getElementById('analyzeLoader').classList.remove('show');
+      document.getElementById('batchAnalyzeBtn').disabled = false;
+      errEl.textContent = 'Error: ' + e.message;
+      errEl.classList.add('show');
+    }
+  }
+
+  async function loadResults() {
+    const jdId = document.getElementById('resultsJdSelect').value;
+    if (!jdId) return;
+    const container = document.getElementById('resultsContainer');
+    container.innerHTML = '<div class="loading-wrap show"><div class="spinner"></div><p style="color:var(--muted);font-size:14px;">Loading results...</p></div>';
+
+    try {
+      const res = await fetch(`/api/hr/get-results/${jdId}`);
+      const data = await res.json();
+      if (data.error) { container.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">${data.error}</div></div>`; return; }
+      renderResults(data);
+    } catch (e) {
+      container.innerHTML = `<div class="empty-state"><div class="empty-icon">❌</div><div class="empty-text">Error loading results</div></div>`;
+    }
+  }
+
+  function renderResults(results) {
+    const container = document.getElementById('resultsContainer');
+    if (!results || results.length === 0) {
+      container.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">No results yet</div></div>';
+      return;
+    }
+
+    let html = `<div style="overflow-x:auto;"><table class="rank-table">
+      <thead><tr>
+        <th>Rank</th>
+        <th>Candidate</th>
+        <th>Fit Score</th>
+        <th>Matched</th>
+        <th>Top Role</th>
+        <th>Details</th>
+      </tr></thead>
+      <tbody>`;
+
+    results.forEach((r, i) => {
+      const rank = i + 1;
+      const rankClass = rank <= 3 ? `rank-${rank}` : 'rank-n';
+      const score = r.fit_score || 0;
+      const pillClass = score >= 75 ? 'pill-high' : score >= 55 ? 'pill-mid' : 'pill-low';
+      const topRole = (r.predicted_roles && r.predicted_roles[0]) ? r.predicted_roles[0].role : '—';
+      const matched = r.matched ?? '—';
+      const total = r.total ?? '—';
+      const detailId = `detail-${i}`;
+
+      const gaps = r.skill_gaps || {};
+      const coreGaps = (gaps.core_gaps || []).slice(0, 4);
+      const impGaps = (gaps.important_gaps || []).slice(0, 3);
+      const courses = (r.course_recommendations || []).slice(0, 3);
+
+      html += `
+      <tr>
+        <td><div class="rank-badge ${rankClass}">${rank}</div></td>
+        <td style="font-weight:600;">${r.resume_name || 'Resume ' + rank}</td>
+        <td>
+          <span class="score-pill ${pillClass}">${score}%</span>
+          <div class="mini-bar-wrap"><div class="mini-bar" style="width:${score}%"></div></div>
+        </td>
+        <td style="color:var(--muted)">${matched} / ${total}</td>
+        <td style="font-size:12.5px; color:var(--teal)">${topRole}</td>
+        <td><button class="detail-toggle" onclick="toggleDetail('${detailId}', this)">View ↓</button></td>
+      </tr>
+      <tr class="detail-row" id="${detailId}">
+        <td class="detail-cell" colspan="6">
+          <div style="font-size:13.5px; color:var(--muted); line-height:1.7; margin-bottom:12px;">${r.human_feedback || ''}</div>
+          ${coreGaps.length > 0 ? `<div style="margin-bottom:8px;"><span style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--coral);font-weight:600;">Critical Gaps: </span>${coreGaps.map(g => `<span class="chip chip-core">${g}</span> `).join('')}</div>` : ''}
+          ${impGaps.length > 0 ? `<div style="margin-bottom:8px;"><span style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--gold);font-weight:600;">Important Gaps: </span>${impGaps.map(g => `<span class="chip chip-imp">${g}</span> `).join('')}</div>` : ''}
+          ${courses.length > 0 ? `<div class="course-mini"><div class="course-mini-title">Suggested Courses</div><div class="course-mini-list">${courses.map(c => `<span class="course-chip">📚 ${c.course_name}</span>`).join('')}</div></div>` : ''}
+        </td>
+      </tr>`;
+    });
+
+    html += '</tbody></table></div>';
+    container.innerHTML = html;
+  }
+
+  function toggleDetail(id, btn) {
+    const row = document.getElementById(id);
+    const open = row.classList.toggle('open');
+    btn.textContent = open ? 'Hide ↑' : 'View ↓';
+  }
+</script>
+</body>
+</html>
